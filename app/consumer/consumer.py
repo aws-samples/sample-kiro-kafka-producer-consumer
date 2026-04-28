@@ -10,13 +10,15 @@ import sys
 
 sys.stdout = sys.stderr
 
+
 class MSKTokenProvider(AbstractTokenProvider):
     def __init__(self):
         pass
-    
+
     def token(self):
         token, _ = MSKAuthTokenProvider.generate_auth_token('us-east-2')
         return token
+
 
 print("Starting consumer...")
 consumer = KafkaConsumer(

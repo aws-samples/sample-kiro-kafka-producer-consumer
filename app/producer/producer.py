@@ -10,13 +10,15 @@ import json
 import time
 import os
 
+
 class MSKTokenProvider(AbstractTokenProvider):
     def __init__(self):
         pass
-    
+
     def token(self):
         token, _ = MSKAuthTokenProvider.generate_auth_token('us-east-2')
         return token
+
 
 producer = KafkaProducer(
     bootstrap_servers=os.environ['KAFKA_BROKERS'].split(','),
@@ -29,6 +31,7 @@ producer = KafkaProducer(
 app = Flask(__name__)
 CORS(app)
 
+
 @app.route('/send', methods=['POST'])
 def send_message():
     data = request.json
@@ -36,9 +39,11 @@ def send_message():
     producer.send('test-topic', value=msg)
     return jsonify({'status': 'sent', 'message': msg})
 
+
 @app.route('/health', methods=['GET'])
 def health():
     return jsonify({'status': 'healthy'})
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8080)
