@@ -1,0 +1,32 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+terraform.tfvars
+terraform/.terraform.lock.hcl
+
+# macOS
+.DS_Store
+
+# Node
+app/web/node_modules/
+app/web/build/
+app/web/package-lock.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Internal / working docs
+.dsr/
+.kiro/
+
+# Security scan outputs (attach to PCSR ticket, not in repo)
+security-scans/

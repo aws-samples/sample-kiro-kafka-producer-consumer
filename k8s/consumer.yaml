@@ -1,0 +1,38 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-consumer
+  namespace: msk-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka-consumer
+  template:
+    metadata:
+      labels:
+        app: kafka-consumer
+    spec:
+      serviceAccountName: kafka-app
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: consumer
+        image: ACCOUNT_ID_PLACEHOLDER.dkr.ecr.us-east-2.amazonaws.com/msk-poc:consumer
+        imagePullPolicy: Always
+        env:
+        - name: KAFKA_BROKERS
+          value: "BOOTSTRAP_BROKERS_PLACEHOLDER"
+        command: ["python", "consumer.py"]
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL

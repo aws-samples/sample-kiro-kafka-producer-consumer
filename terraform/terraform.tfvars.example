@@ -1,0 +1,5 @@
+# Copy this file to terraform.tfvars and fill in your values
+# cp terraform.tfvars.example terraform.tfvars
+
+# aws_region   = "us-east-2"
+# cluster_name = "your-eks-cluster-name"

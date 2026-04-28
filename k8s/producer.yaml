@@ -1,0 +1,53 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-producer
+  namespace: msk-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka-producer
+  template:
+    metadata:
+      labels:
+        app: kafka-producer
+    spec:
+      serviceAccountName: kafka-app
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: producer
+        image: ACCOUNT_ID_PLACEHOLDER.dkr.ecr.us-east-2.amazonaws.com/msk-poc:producer
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+        env:
+        - name: KAFKA_BROKERS
+          value: "BOOTSTRAP_BROKERS_PLACEHOLDER"
+        command: ["python", "producer.py"]
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-producer
+  namespace: msk-app
+spec:
+  selector:
+    app: kafka-producer
+  ports:
+  - port: 8080
+    targetPort: 8080
+  type: ClusterIP

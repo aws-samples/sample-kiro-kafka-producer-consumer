@@ -1,0 +1,27 @@
+** kafka-python; version 2.0.2 -- https://github.com/dpkp/kafka-python
+** Copyright 2015, David Arthur
+** License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+
+** aws-msk-iam-sasl-signer-python; version 1.0.1 -- https://github.com/aws/aws-msk-iam-sasl-signer-python
+** Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+** License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+
+** Flask; version 3.0.0 -- https://github.com/pallets/flask
+** Copyright 2010 Pallets
+** License: BSD 3-Clause License (https://opensource.org/licenses/BSD-3-Clause)
+
+** Flask-CORS; version 4.0.0 -- https://github.com/corydolphin/flask-cors
+** Copyright 2016 Cory Dolphin
+** License: MIT License (https://opensource.org/licenses/MIT)
+
+** React; version 18.2.0 -- https://github.com/facebook/react
+** Copyright (c) Meta Platforms, Inc. and affiliates.
+** License: MIT License (https://opensource.org/licenses/MIT)
+
+** ReactDOM; version 18.2.0 -- https://github.com/facebook/react
+** Copyright (c) Meta Platforms, Inc. and affiliates.
+** License: MIT License (https://opensource.org/licenses/MIT)
+
+** Cloudscape Design System; version 3.0.0 -- https://github.com/cloudscape-design
+** Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+** License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
