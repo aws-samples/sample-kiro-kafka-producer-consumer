@@ -1,0 +1,67 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+# yaml-language-server: $schema=https://raw.githubusercontent.com/awslabs/automated-security-helper/refs/heads/main/automated_security_helper/schemas/AshConfig.json
+#
+# ASH configuration. All suppressions have been reviewed and accepted; rationale is documented inline.
+
+project_name: sample-kiro-kafka-producer-consumer
+
+global_settings:
+  severity_threshold: MEDIUM
+
+  suppressions:
+    # MSK bootstrap brokers stored in Secrets Manager are DNS endpoints, not credentials.
+    # Authentication is IAM SASL, so there is nothing to rotate.
+    - rule_id: 'CKV2_AWS_57'
+      path: 'terraform/iam.tf'
+      reason: 'Secret stores MSK bootstrap broker DNS endpoints, not credentials. Auth is IAM SASL; rotation would be a no-op.'
+
+    # Sample repo references images by tag (:producer, :consumer, :web). Production
+    # deployments should resolve these to immutable digests at CD time.
+    - rule_id: 'CKV_K8S_43'
+      path: 'k8s/consumer.yaml'
+      reason: 'Sample repo uses tag-based references; production deployments should pin by digest at CD time.'
+    - rule_id: 'CKV_K8S_43'
+      path: 'k8s/producer.yaml'
+      reason: 'Sample repo uses tag-based references; production deployments should pin by digest at CD time.'
+    - rule_id: 'CKV_K8S_43'
+      path: 'k8s/web.yaml'
+      reason: 'Sample repo uses tag-based references; production deployments should pin by digest at CD time.'
+
+    # CKV_K8S_38 false-positives on producer/consumer because they legitimately need
+    # IRSA tokens to call AWS APIs. The ServiceAccount itself defaults to
+    # automountServiceAccountToken: false; only these two pods opt in.
+    - rule_id: 'CKV_K8S_38'
+      path: 'k8s/consumer.yaml'
+      reason: 'Token mount is required for IRSA-based access to MSK and Secrets Manager.'
+    - rule_id: 'CKV_K8S_38'
+      path: 'k8s/producer.yaml'
+      reason: 'Token mount is required for IRSA-based access to MSK and Secrets Manager.'
+
+    # CKV2_K8S_6 is satisfied by k8s/networkpolicy.yaml (default-deny + scoped allow rules)
+    # but checkov scans manifests file-by-file and does not see the cross-file relationship.
+    - rule_id: 'CKV2_K8S_6'
+      path: 'k8s/consumer.yaml'
+      reason: 'NetworkPolicies are defined in k8s/networkpolicy.yaml (default-deny + scoped allow rules). Checkov does not evaluate cross-file context.'
+    - rule_id: 'CKV2_K8S_6'
+      path: 'k8s/producer.yaml'
+      reason: 'NetworkPolicies are defined in k8s/networkpolicy.yaml (default-deny + scoped allow rules). Checkov does not evaluate cross-file context.'
+    - rule_id: 'CKV2_K8S_6'
+      path: 'k8s/web.yaml'
+      reason: 'NetworkPolicies are defined in k8s/networkpolicy.yaml (default-deny + scoped allow rules). Checkov does not evaluate cross-file context.'
+
+    # Flask binds to 0.0.0.0 because the container has no other addressable interface.
+    # Ingress is gated by k8s NetworkPolicy (allow-producer-ingress).
+    - rule_id: 'python.flask.security.audit.app-run-param-config.avoid_app_run_with_bad_host'
+      path: 'app/producer/producer.py'
+      reason: 'Container networking requires binding to all interfaces; ingress is gated by k8s NetworkPolicy.'
+
+    - rule_id: 'B104'
+      path: 'app/producer/producer.py'
+      reason: 'Container networking requires binding to all interfaces; ingress is gated by k8s NetworkPolicy.'
+
+    # /tmp path on consumer is a container-local emptyDir mount used as a kubelet liveness heartbeat,
+    # not a shared filesystem; B108 (insecure tmp file) does not apply.
+    - rule_id: 'B108'
+      path: 'app/consumer/consumer.py'
+      reason: '/tmp/heartbeat lives in a per-pod emptyDir mount; not a shared/system temp directory.'

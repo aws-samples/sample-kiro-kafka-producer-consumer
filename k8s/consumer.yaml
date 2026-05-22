@@ -17,20 +17,60 @@ spec:
         app: kafka-consumer
     spec:
       serviceAccountName: kafka-app
+      automountServiceAccountToken: true
       securityContext:
         runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
+      volumes:
+      - name: tmp
+        emptyDir: {}
       containers:
       - name: consumer
         image: ACCOUNT_ID_PLACEHOLDER.dkr.ecr.us-east-2.amazonaws.com/msk-poc:consumer
         imagePullPolicy: Always
         env:
-        - name: KAFKA_BROKERS
-          value: "BOOTSTRAP_BROKERS_PLACEHOLDER"
+        - name: AWS_REGION
+          value: "us-east-2"
+        - name: KAFKA_BROKERS_SECRET_ID
+          value: "kafka-brokers"
         command: ["python", "consumer.py"]
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        livenessProbe:
+          exec:
+            command:
+            - python
+            - -c
+            - "import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/heartbeat')<60 else 1)"
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -c
+            - "import os,sys; sys.exit(0 if os.path.exists('/tmp/heartbeat') else 1)"
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
         securityContext:
           runAsNonRoot: true
+          runAsUser: 10001
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
           capabilities:

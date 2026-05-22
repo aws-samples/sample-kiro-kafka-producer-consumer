@@ -1,0 +1,122 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+#
+# NetworkPolicy bundle for the msk-app namespace.
+# Default-deny baseline plus narrow allow rules for the producer, consumer, and dashboard.
+#
+# Placeholders are rendered by deploy.sh from terraform outputs:
+#   - MSK_TO_BLOCK_PLACEHOLDER -> list of "- ipBlock: cidr: <subnet-cidr>" entries (one per MSK subnet)
+#   - VPC_CIDR_PLACEHOLDER     -> the VPC CIDR block (ALB resides in-VPC)
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: msk-app
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+  namespace: msk-app
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-msk-egress
+  namespace: msk-app
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app
+      operator: In
+      values: [kafka-producer, kafka-consumer]
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    MSK_TO_BLOCK_PLACEHOLDER
+    ports:
+    - protocol: TCP
+      port: 9098
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-aws-api-egress
+  namespace: msk-app
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app
+      operator: In
+      values: [kafka-producer, kafka-consumer]
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except:
+        - VPC_CIDR_PLACEHOLDER
+    ports:
+    - protocol: TCP
+      port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dashboard-ingress
+  namespace: msk-app
+spec:
+  podSelector:
+    matchLabels:
+      app: msk-dashboard
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - ipBlock:
+        cidr: VPC_CIDR_PLACEHOLDER
+    ports:
+    - protocol: TCP
+      port: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-producer-ingress
+  namespace: msk-app
+spec:
+  podSelector:
+    matchLabels:
+      app: kafka-producer
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: msk-dashboard
+    ports:
+    - protocol: TCP
+      port: 8080

@@ -11,7 +11,6 @@ terraform/.terraform.lock.hcl
 # Node
 app/web/node_modules/
 app/web/build/
-app/web/package-lock.json
 
 # Python
 __pycache__/
@@ -28,5 +27,5 @@ __pycache__/
 .dsr/
 .kiro/
 
-# Security scan outputs (attach to PCSR ticket, not in repo)
-security-scans/
+# ASH (Automated Security Helper) scan output
+.ash/

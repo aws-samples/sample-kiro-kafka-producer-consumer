@@ -11,7 +11,7 @@ ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 echo "=== Installing AWS Load Balancer Controller ==="
 
 # Create IAM policy
-curl -so iam_policy.json https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v2.7.0/docs/install/iam_policy.json
+curl -so iam_policy.json https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/main/docs/install/iam_policy.json
 
 aws iam create-policy \
     --policy-name AWSLoadBalancerControllerIAMPolicy \

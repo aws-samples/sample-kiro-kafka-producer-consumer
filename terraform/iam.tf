@@ -21,7 +21,8 @@ resource "aws_iam_policy" "msk_access" {
       {
         Effect = "Allow"
         Action = [
-          "kafka-cluster:*Topic*",
+          "kafka-cluster:CreateTopic",
+          "kafka-cluster:DescribeTopic",
           "kafka-cluster:WriteData",
           "kafka-cluster:ReadData"
         ]
@@ -72,6 +73,35 @@ resource "aws_iam_role" "kafka_app" {
 resource "aws_iam_role_policy_attachment" "kafka_app" {
   role       = aws_iam_role.kafka_app.name
   policy_arn = aws_iam_policy.msk_access.arn
+}
+
+resource "aws_secretsmanager_secret" "kafka_brokers" {
+  name        = "kafka-brokers"
+  description = "Kafka bootstrap broker connection string for MSK cluster"
+  kms_key_id  = aws_kms_key.msk.arn
+}
+
+resource "aws_secretsmanager_secret_version" "kafka_brokers" {
+  secret_id     = aws_secretsmanager_secret.kafka_brokers.id
+  secret_string = aws_msk_cluster.poc.bootstrap_brokers_sasl_iam
+}
+
+resource "aws_iam_policy" "secrets_access" {
+  name = "msk-eks-poc-secrets-access"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = aws_secretsmanager_secret.kafka_brokers.arn
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "kafka_app_secrets" {
+  role       = aws_iam_role.kafka_app.name
+  policy_arn = aws_iam_policy.secrets_access.arn
 }
 
 output "service_account_role_arn" {

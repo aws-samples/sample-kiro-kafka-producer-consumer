@@ -25,6 +25,15 @@ data "aws_subnets" "eks" {
   }
 }
 
+data "aws_vpc" "eks" {
+  id = data.aws_eks_cluster.existing.vpc_config[0].vpc_id
+}
+
+data "aws_subnet" "msk" {
+  for_each = toset(data.aws_subnets.eks.ids)
+  id       = each.value
+}
+
 resource "aws_security_group" "msk" {
   name        = "msk-poc-sg"
   description = "Security group for MSK cluster allowing EKS cluster access on IAM auth port"
@@ -89,12 +98,65 @@ resource "aws_msk_cluster" "poc" {
 }
 
 resource "aws_kms_key" "msk" {
-  description = "KMS key for MSK cluster encryption at rest"
+  description         = "AWS KMS key for MSK cluster encryption at rest"
+  enable_key_rotation = true
+}
+
+resource "aws_kms_key_policy" "msk" {
+  key_id = aws_kms_key.msk.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Id      = "msk-key-policy"
+    Statement = [
+      {
+        Sid       = "EnableRootAccountAdministration"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+        Action    = "kms:*"
+        Resource  = "*"
+      },
+      {
+        Sid       = "AllowCloudWatchLogsEncryption"
+        Effect    = "Allow"
+        Principal = { Service = "logs.${var.aws_region}.amazonaws.com" }
+        Action = [
+          "kms:Encrypt",
+          "kms:Decrypt",
+          "kms:ReEncrypt*",
+          "kms:GenerateDataKey*",
+          "kms:DescribeKey"
+        ]
+        Resource = "*"
+        Condition = {
+          ArnEquals = {
+            "kms:EncryptionContext:aws:logs:arn" = "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/msk/msk-eks-poc"
+          }
+        }
+      },
+      {
+        Sid       = "AllowSecretsManagerUse"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+        Action = [
+          "kms:Decrypt",
+          "kms:GenerateDataKey*",
+          "kms:DescribeKey"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "secretsmanager.${var.aws_region}.amazonaws.com"
+          }
+        }
+      }
+    ]
+  })
 }
 
 resource "aws_cloudwatch_log_group" "msk" {
   name              = "/aws/msk/msk-eks-poc"
-  retention_in_days = 7
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.msk.arn
 }
 
 output "msk_bootstrap_brokers_iam" {
@@ -103,4 +165,14 @@ output "msk_bootstrap_brokers_iam" {
 
 output "msk_arn" {
   value = aws_msk_cluster.poc.arn
+}
+
+output "msk_subnet_cidrs" {
+  description = "CIDR blocks of subnets where MSK broker ENIs reside; used to scope NetworkPolicy egress to TCP/9098."
+  value       = [for s in data.aws_subnet.msk : s.cidr_block]
+}
+
+output "vpc_cidr" {
+  description = "VPC CIDR block; used to scope NetworkPolicy ingress for the dashboard from in-VPC ALB."
+  value       = data.aws_vpc.eks.cidr_block
 }

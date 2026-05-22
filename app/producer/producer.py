@@ -1,6 +1,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 
+import boto3
 from kafka import KafkaProducer
 from kafka.sasl.oauth import AbstractTokenProvider
 from aws_msk_iam_sasl_signer import MSKAuthTokenProvider
@@ -11,17 +12,28 @@ import time
 import os
 
 
+AWS_REGION = os.environ.get('AWS_REGION', 'us-east-2')
+KAFKA_BROKERS_SECRET_ID = os.environ.get('KAFKA_BROKERS_SECRET_ID', 'kafka-brokers')
+
+
+def get_bootstrap_servers():
+    """Retrieve Kafka broker connection string from AWS Secrets Manager."""
+    secrets_client = boto3.client('secretsmanager', region_name=AWS_REGION)
+    response = secrets_client.get_secret_value(SecretId=KAFKA_BROKERS_SECRET_ID)
+    return response['SecretString'].split(',')
+
+
 class MSKTokenProvider(AbstractTokenProvider):
     def __init__(self):
         pass
 
     def token(self):
-        token, _ = MSKAuthTokenProvider.generate_auth_token('us-east-2')
+        token, _ = MSKAuthTokenProvider.generate_auth_token(AWS_REGION)
         return token
 
 
 producer = KafkaProducer(
-    bootstrap_servers=os.environ['KAFKA_BROKERS'].split(','),
+    bootstrap_servers=get_bootstrap_servers(),
     security_protocol='SASL_SSL',
     sasl_mechanism='OAUTHBEARER',
     sasl_oauth_token_provider=MSKTokenProvider(),
@@ -46,4 +58,6 @@ def health():
 
 
 if __name__ == '__main__':
+    # nosemgrep: python.flask.security.audit.app-run-param-config.avoid_app_run_with_bad_host
+    # nosec B104
     app.run(host='0.0.0.0', port=8080)
